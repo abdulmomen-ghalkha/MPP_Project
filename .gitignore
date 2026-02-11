@@ -1,0 +1,68 @@
+## Build results
+bin/
+obj/
+out/
+[Bb]uild/
+[Ll]og/
+
+## Visual Studio cache and settings
+*.user
+*.suo
+*.userosscache
+*.sln.docstates
+
+## NuGet packages
+*.nupkg
+packages/
+*.snupkg
+# Uncomment if you use package restore
+# !packages/build/
+
+## .NET Core
+project.lock.json
+project.fragment.lock.json
+artifacts/
+
+## Rider / JetBrains
+.idea/
+*.sln.iml
+
+## Logs
+*.log
+
+## Temporary files
+*.tmp
+*.temp
+*.bak
+
+## Auto-generated files
+Generated/
+Generated_Code/
+
+## Publish output
+publish/
+*.pubxml
+*.pubxml.user
+
+## Azure
+*.azurePubxml
+*.publishsettings
+
+## Others
+*.dbmdl
+*.jfm
+*.pdb
+*.cache
+*.tlog
+*.psess
+*.vsp
+*.vspscc
+*.vssscc
+
+## OS-specific
+# Windows
+Thumbs.db
+Desktop.ini
+
+# macOS
+.DS_Store
