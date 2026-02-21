@@ -1,4 +1,4 @@
-kernel void good(global float *a,
+kernel void bad(global float *a,
                    global float *b,
                    global float *c) {
    

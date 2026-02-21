@@ -1,6 +1,6 @@
-kernel void good(global floats *a,
-                   global floats *b,
-                   global floats *c) {
+kernel void good(global float *a,
+                   global float *b,
+                   global float *c) {
    
    *c = *a + *b;
 }

@@ -13,12 +13,14 @@ int main() {
     cl_int i, j, err;
     char name_data[128], ext_data[4096];
     // Checking Platforms
-    err = clGetPlatformIDs(1, NULL, &num_platforms);
+    err = clGetPlatformIDs(2, NULL, &num_platforms);
     
     if (err < 0) {
         perror("Coundt find any platform");
         exit(1);
     }
+    printf("Number of platforms: %d\n", num_platforms);
+
     platforms = (cl_platform_id *) malloc(sizeof(cl_platform_id) * num_platforms);
     clGetPlatformIDs(num_platforms, platforms, NULL);
     for (i=0; i < num_platforms; i++) {
