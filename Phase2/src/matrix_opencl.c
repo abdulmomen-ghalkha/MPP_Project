@@ -1,0 +1,83 @@
+#include <stdio.h>
+#include <stdlib.h>
+
+#include "opencl_utils.h"
+#include "profiling.h"
+#include "matrix_opencl.h"  
+
+// Path to your kernel file
+const char* files[] = { "../kernels/add_matrix.cl", "../kernels/sub_matrix.cl" }; 
+const char* kernel_names[] = { "add_matrix", "sub_matrix" };
+
+void add_matrix_opencl(float* A, float* B, float* C, int size) 
+{
+    cl_int err;
+
+    // Create OpenCL environment (platform, device, context, queue)
+    ocl_env_t env = ocl_create_env_from_file(files[0]);
+
+    // Build program and create kernel
+    cl_program program = build_program_from_file(env.context, env.device, files[0]);
+
+    cl_kernel kernel = clCreateKernel(program, kernel_names[0], &err);
+    check_cl_error(err, "clCreateKernel");
+
+    
+    // Create device buffers
+    cl_mem bufA = clCreateBuffer(env.context, CL_MEM_READ_ONLY  | CL_MEM_COPY_HOST_PTR,
+                                 size * sizeof(float), A, &err);
+    check_cl_error(err, "clCreateBuffer A");
+
+    cl_mem bufB = clCreateBuffer(env.context, CL_MEM_READ_ONLY  | CL_MEM_COPY_HOST_PTR,
+                                 size * sizeof(float), B, &err);
+    check_cl_error(err, "clCreateBuffer B");
+
+    cl_mem bufC = clCreateBuffer(env.context, CL_MEM_WRITE_ONLY,
+                                 size * sizeof(float), NULL, &err);
+    check_cl_error(err, "clCreateBuffer C");
+
+    // Set kernel arguments
+    check_cl_error(clSetKernelArg(kernel, 0, sizeof(cl_mem), &bufA), "arg0");
+    check_cl_error(clSetKernelArg(kernel, 1, sizeof(cl_mem), &bufB), "arg1");
+    check_cl_error(clSetKernelArg(kernel, 2, sizeof(cl_mem), &bufC), "arg2");
+    check_cl_error(clSetKernelArg(kernel, 3, sizeof(int),    &size), "arg3");
+
+    // Launch kernel
+    size_t global = size;
+    cl_event evt;
+
+    err = clEnqueueNDRangeKernel(env.queue, kernel, 1, NULL, &global, NULL,
+                                 0, NULL, &evt);
+    check_cl_error(err, "clEnqueueNDRangeKernel");
+
+    clFinish(env.queue);
+
+    // Read back results
+
+    cl_event evt2;
+
+    err = clEnqueueReadBuffer(env.queue, bufC, CL_TRUE, 0,
+                              size * sizeof(float), C,
+                              0, NULL, &evt2);
+    check_cl_error(err, "clEnqueueReadBuffer");
+
+    // Profiling
+    double kernel_ms = get_event_time_ms(evt);
+    printf("OpenCL kernel time: %.3f ms\n", kernel_ms);
+
+    double reading_ms = get_event_time_ms(evt2);
+    printf("Reading result data time: %.3f ms\n", reading_ms);
+    clReleaseEvent(evt);
+    clReleaseEvent(evt2);
+
+    // ------------------------------------------------------------
+    // 8. Cleanup
+    // ------------------------------------------------------------
+    clReleaseMemObject(bufA);
+    clReleaseMemObject(bufB);
+    clReleaseMemObject(bufC);
+    clReleaseKernel(kernel);
+    clReleaseProgram(program);
+    clReleaseCommandQueue(env.queue);
+    clReleaseContext(env.context);
+}
