@@ -4,6 +4,7 @@
 #include "matrix_opencl.h"
 #include "profiling.h"
 #include "opencl_utils.h"
+#include "utils.h"
 
 int main() {
 
@@ -55,6 +56,55 @@ int main() {
     free(C_host);
     free(C_gpu);
 
+    // Read/save image, convert to grayscale, reduce size, apply filter in C/C++
+    
+    unsigned w, h;
+    unsigned char* rgba = NULL;
+    printf("=== Image Processing Pipeline ===\n");
+
+    // Read image
+    t0 = get_time_ms();
+    ReadImage("../data/im0.png", &rgba, &w, &h);
+    t1 = get_time_ms();
+    printf("ReadImage: %.3f ms (size: %u x %u)\n", t1 - t0, w, h);
+
+    // Resize (downscale by 4)
+    unsigned new_w = w / 4;
+    unsigned new_h = h / 4;
+
+    t0 = get_time_ms();
+    unsigned char* rgba_small = ResizeImage(rgba, w, h, new_w, new_h);
+    t1 = get_time_ms();
+    printf("ResizeImage: %.3f ms (new size: %u x %u)\n",
+           t1 - t0, new_w, new_h);
+
+    // Save resized image
+    WriteImageRGBA("../data/im0_resized.png", rgba_small, new_w, new_h);
+
+    // Convert to grayscale
+    t0 = get_time_ms();
+    unsigned char* gray = GrayScaleImage(rgba_small, new_w, new_h);
+    t1 = get_time_ms();
+    printf("GrayScaleImage: %.3f ms\n", t1 - t0);
+
+    // Save grayscale image
+    WriteGrayImage("../data/im0_gray.png", gray, new_w, new_h);
+
+    // Apply 5x5 filtering on the grayscale image
+    t0 = get_time_ms();
+    unsigned char* filtered = ApplyFilter(gray, new_w, new_h);
+    t1 = get_time_ms();
+    printf("ApplyFilter: %.3f ms\n", t1 - t0);
+    // Save filtered image 
+    WriteGrayImage("../data/im0_filtered.png", filtered, new_w, new_h);
+
+    // Freeing up memory
+    free(rgba);
+    free(rgba_small);
+    free(gray);
+    free(filtered);
 
     return 0;
 }
+
+
