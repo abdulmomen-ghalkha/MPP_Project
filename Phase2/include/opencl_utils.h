@@ -37,4 +37,6 @@ void print_platform_info(ocl_env_t env);
 
 void print_device_info(ocl_env_t env);
 
+void print_program_build_log(cl_program program, cl_device_id device);
+
 #endif // OPENCL_UTILS_H

@@ -103,7 +103,29 @@ int main() {
     free(rgba_small);
     free(gray);
     free(filtered);
+    
+    // OpenCL implementations
+    rgba = NULL;
+    printf("=== Image Processing Pipeline ===\n");
 
+    // Read image
+    t0 = get_time_ms();
+    ReadImage("../data/im0.png", &rgba, &w, &h);
+    t1 = get_time_ms();
+    printf("ReadImage: %.3f ms (size: %u x %u)\n", t1 - t0, w, h);
+
+    // Resize (downscale by 4)
+    int scale = 4;
+    new_w = w / scale;
+    new_h = h / scale;
+    unsigned char* out = malloc(new_w * new_h * 4);
+    printf("ResizeImage with opencl: \n");
+    resize_image_opencl(rgba, out, w, h, new_w, new_h, scale);
+
+    
+    WriteImageRGBA("../data/im0_resized_ocl.png", out, new_w, new_h);
+    free(rgba);
+    free(out);
     return 0;
 }
 

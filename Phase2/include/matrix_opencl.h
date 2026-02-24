@@ -3,4 +3,9 @@
 
 void add_matrix_opencl(float* A, float* B, float* C, int size);
 
+
+
+void resize_image_opencl(unsigned char* A, unsigned char* out, int w, int h, 
+    int new_w, int new_h, int scale);
+
 #endif

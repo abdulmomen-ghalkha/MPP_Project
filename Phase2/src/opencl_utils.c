@@ -69,9 +69,9 @@ cl_platform_id select_platform(void) {
     // Optional: print platform name
     char name[256];
     err = clGetPlatformInfo(chosen, CL_PLATFORM_NAME, sizeof(name), name, NULL);
-    if (err == CL_SUCCESS) {
-        printf("Using platform: %s\n", name);
-    }
+    //if (err == CL_SUCCESS) {
+    //    printf("Using platform: %s\n", name);
+    //}
 
     free(platforms);
     return chosen;
@@ -98,9 +98,9 @@ cl_device_id select_device(cl_platform_id platform) {
     // Optional: print device name
     char name[256];
     err = clGetDeviceInfo(chosen, CL_DEVICE_NAME, sizeof(name), name, NULL);
-    if (err == CL_SUCCESS) {
-        printf("Using device:   %s\n", name);
-    }
+    //if (err == CL_SUCCESS) {
+    //    printf("Using device:   %s\n", name);
+    //}
 
     free(devices);
     return chosen;
@@ -235,4 +235,43 @@ void print_device_info(ocl_env_t env) {
 
     clGetDeviceInfo(device, CL_DEVICE_MAX_COMPUTE_UNITS, sizeof(compute_units), &compute_units, NULL);
     printf("%-35s %u\n", "Device parallel compute units:", compute_units);
+}
+
+#include <stdio.h>
+#include <stdlib.h>
+#include "opencl_utils.h"
+
+void print_program_build_log(cl_program program, cl_device_id device)
+{
+    cl_int err;
+    size_t log_size = 0;
+
+    // Query log size
+    err = clGetProgramBuildInfo(program, device, CL_PROGRAM_BUILD_LOG,
+                                0, NULL, &log_size);
+    if (err != CL_SUCCESS) {
+        printf("Failed to get build log size (err=%d)\n", err);
+        return;
+    }
+
+    // Allocate buffer
+    char* log = (char*)malloc(log_size);
+    if (!log) {
+        printf("Failed to allocate memory for build log\n");
+        return;
+    }
+
+    // Get the actual log
+    err = clGetProgramBuildInfo(program, device, CL_PROGRAM_BUILD_LOG,
+                                log_size, log, NULL);
+    if (err != CL_SUCCESS) {
+        printf("Failed to get build log (err=%d)\n", err);
+        free(log);
+        return;
+    }
+
+    // Print it
+    printf("=== OpenCL Program Build Log ===\n%s\n", log);
+
+    free(log);
 }
