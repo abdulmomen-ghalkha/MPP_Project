@@ -10,19 +10,25 @@ typedef enum {
     K_ADD,
     K_SUB,
     K_RESIZE,
+    K_GRAY,
+    K_FILTER,
     K_COUNT
 } KernelID;
 
 const char* files[K_COUNT] = {
     "../kernels/add_matrix.cl",
     "../kernels/sub_matrix.cl",
-    "../kernels/resize_image.cl"
+    "../kernels/resize_image.cl",
+    "../kernels/gray_image.cl",
+    "../kernels/filter_image.cl"
 };
 
 const char* kernel_names[K_COUNT] = {
     "add_matrix",
     "sub_matrix",
-    "resize_image"
+    "resize_image",
+    "gray_image",
+    "filter_image"
 };
 
 
@@ -152,6 +158,81 @@ void resize_image_opencl(unsigned char* A, unsigned char* out, int w, int h,
 
     err = clEnqueueReadBuffer(env.queue, bufout, CL_TRUE, 0,
                               new_w * new_h * 4 * sizeof(unsigned char), out,
+                              0, NULL, &evt2);
+    check_cl_error(err, "clEnqueueReadBuffer");
+
+    // Profiling
+    double kernel_ms = get_event_time_ms(evt);
+    printf("OpenCL kernel time: %.3f ms\n", kernel_ms);
+
+    double reading_ms = get_event_time_ms(evt2);
+    printf("Reading result data time: %.3f ms\n", reading_ms);
+    clReleaseEvent(evt);
+    clReleaseEvent(evt2);
+
+    // ------------------------------------------------------------
+    // 8. Cleanup
+    // ------------------------------------------------------------
+    clReleaseMemObject(bufA);
+    clReleaseMemObject(bufout);
+    clReleaseKernel(kernel);
+    clReleaseProgram(program);
+    clReleaseCommandQueue(env.queue);
+    clReleaseContext(env.context);
+}
+
+
+void toGray_image_opencl(unsigned char* A, unsigned char* out, int w, int h) 
+{
+    cl_int err;
+
+    // Create OpenCL environment (platform, device, context, queue)
+    ocl_env_t env = ocl_create_env_from_file(files[K_GRAY]);
+
+    // Build program and create kernel
+    cl_program program = build_program_from_file(env.context, env.device, files[K_GRAY]);
+    
+    //print_program_build_log(program, env.device);
+    
+    cl_kernel kernel = clCreateKernel(program, kernel_names[K_GRAY], &err);
+    check_cl_error(err, "clCreateKernel");
+
+    
+    // Create device buffers
+    cl_mem bufA = clCreateBuffer(env.context, CL_MEM_READ_ONLY  | CL_MEM_COPY_HOST_PTR,
+                                 w * h * 4 * sizeof(unsigned char), A, &err);
+
+    check_cl_error(err, "clCreateBuffer A");
+
+    cl_mem bufout = clCreateBuffer(env.context, CL_MEM_WRITE_ONLY,
+                                 w * h * sizeof(unsigned char), NULL, &err);
+
+    check_cl_error(err, "clCreateBuffer out");
+
+    // Set kernel arguments
+    check_cl_error(clSetKernelArg(kernel, 0, sizeof(cl_mem), &bufA), "arg0");
+    check_cl_error(clSetKernelArg(kernel, 1, sizeof(cl_mem), &bufout), "arg1");
+    check_cl_error(clSetKernelArg(kernel, 2, sizeof(int),    &w), "arg2");
+    check_cl_error(clSetKernelArg(kernel, 3, sizeof(int),    &h), "arg3");
+
+    
+
+    // Launch kernel
+    size_t global[2] = {w, h};
+    cl_event evt;
+
+    err = clEnqueueNDRangeKernel(env.queue, kernel, 2, NULL, global, NULL,
+                                 0, NULL, &evt);
+    check_cl_error(err, "clEnqueueNDRangeKernel");
+
+    clFinish(env.queue);
+
+    // Read back results
+
+    cl_event evt2;
+
+    err = clEnqueueReadBuffer(env.queue, bufout, CL_TRUE, 0,
+                              w * h * sizeof(unsigned char), out,
                               0, NULL, &evt2);
     check_cl_error(err, "clEnqueueReadBuffer");
 

@@ -124,8 +124,20 @@ int main() {
 
     
     WriteImageRGBA("../data/im0_resized_ocl.png", out, new_w, new_h);
+    
+
+    // Gray
+    unsigned char* out_gray = malloc(new_w * new_h * 1);
+    printf("Transform to gray scale with opencl: \n");
+    toGray_image_opencl(out, out_gray, new_w, new_h);
+
+    WriteGrayImage("../data/im0_gray_ocl.png", out_gray, new_w, new_h);
+
     free(rgba);
     free(out);
+    free(out_gray);
+
+
     return 0;
 }
 
