@@ -11,4 +11,7 @@ void resize_image_opencl(unsigned char* A, unsigned char* out, int w, int h,
 
 void toGray_image_opencl(unsigned char* A, unsigned char* out, int w, int h);
 
+
+void filter_image_opencl(unsigned char* A, unsigned char* out, int w, int h);
 #endif
+

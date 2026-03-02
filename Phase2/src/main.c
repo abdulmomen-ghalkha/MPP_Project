@@ -114,7 +114,7 @@ int main() {
     t1 = get_time_ms();
     printf("ReadImage: %.3f ms (size: %u x %u)\n", t1 - t0, w, h);
 
-    // Resize (downscale by 4)
+    // Resize OpenCL
     int scale = 4;
     new_w = w / scale;
     new_h = h / scale;
@@ -126,16 +126,30 @@ int main() {
     WriteImageRGBA("../data/im0_resized_ocl.png", out, new_w, new_h);
     
 
-    // Gray
-    unsigned char* out_gray = malloc(new_w * new_h * 1);
+    // Gray OpenCL
+    w = new_w;
+    h = new_h;
+    unsigned char* out_gray = malloc(w * h * 1);
     printf("Transform to gray scale with opencl: \n");
-    toGray_image_opencl(out, out_gray, new_w, new_h);
+    toGray_image_opencl(out, out_gray, w, h);
 
-    WriteGrayImage("../data/im0_gray_ocl.png", out_gray, new_w, new_h);
+    WriteGrayImage("../data/im0_gray_ocl.png", out_gray, w, h);
+
+
+    // Filter OpenCL
+    unsigned char* out_filtered = malloc(w * h * 1);
+
+    printf("Apply blurring filter to gray image with opencl: \n");
+
+    filter_image_opencl(out_gray, out_filtered, w, h);
+
+    WriteGrayImage("../data/im0_filtered_ocl.png", out_filtered, w, h);
 
     free(rgba);
     free(out);
     free(out_gray);
+    free(out_filtered);
+
 
 
     return 0;
