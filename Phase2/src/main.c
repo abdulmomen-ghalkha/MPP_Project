@@ -6,6 +6,9 @@
 #include "opencl_utils.h"
 #include "utils.h"
 
+// ---------------------
+#include "zncc.h"
+
 int main() {
 
     printf("=== OpenCL Framework Test ===\n");
@@ -97,6 +100,127 @@ int main() {
     printf("ApplyFilter: %.3f ms\n", t1 - t0);
     // Save filtered image 
     WriteGrayImage("../data/im0_filtered.png", filtered, new_w, new_h);
+
+    //--------------------------------
+
+    printf("=== ZNCC Depth Estimation (Sequential) ===\n");
+
+    int width = new_w;
+    int height = new_h;
+
+    int max_disp = 260 / 4; // scale disparity
+    printf("Using MAX_DISP = %d\n", max_disp);
+
+    int img_size = width * height;
+
+    unsigned char* disp_left  = malloc(img_size);
+    unsigned char* disp_right = malloc(img_size);
+    unsigned char* disp_checked = malloc(img_size);
+
+    // Load right image (already grayscale)
+    unsigned char* rgba_r = NULL;
+    unsigned char* rgba_r_small;
+    unsigned char* gray_r;
+
+    unsigned wr, hr;
+
+    ReadImage("../data/im1.png", &rgba_r, &wr, &hr);
+
+    rgba_r_small = ResizeImage(rgba_r, wr, hr, width, height);
+    gray_r = GrayScaleImage(rgba_r_small, width, height);
+
+    free(rgba_r);
+    free(rgba_r_small);
+
+    printf("Computing LEFT disparity map...\n");
+
+    t0 = get_time_ms();
+
+    ComputeDisparity(
+        gray,        // left image
+        gray_r,      // right image
+        width,
+        height,
+        max_disp,
+        disp_left,
+        0
+    );
+
+    printf("Computing RIGHT disparity map...\n");
+
+    ComputeDisparity(
+        gray,
+        gray_r,
+        width,
+        height,
+        max_disp,
+        disp_right,
+        1
+    );
+
+    t1 = get_time_ms();
+    printf("ZNCC computation time: %.3f ms\n", t1 - t0);
+
+
+    // Save raw disparity (optional debug)
+    WriteGrayImage("../data/disp_left_raw.png", disp_left, width, height);
+    WriteGrayImage("../data/disp_right_raw.png", disp_right, width, height);
+    int maxv = 0;
+
+    for(int i=0;i<width*height;i++)
+        if(disp_left[i] > maxv)
+            maxv = disp_left[i];
+
+    printf("Max disparity found in Left: %d\n", maxv);
+    
+    maxv = 0;
+
+    for(int i=0;i<width*height;i++)
+        if(disp_left[i] > maxv)
+            maxv = disp_right[i];
+
+    printf("Max disparity found in Right: %d\n", maxv);
+    
+    printf("Applying CrossCheck...\n");
+
+    CrossCheck(
+        disp_left,
+        disp_right,
+        width,
+        height,
+        8,
+        disp_checked
+    );
+
+    WriteGrayImage("../data/disp_crosscheck.png", disp_checked, width, height);
+
+
+    printf("Applying Occlusion Filling...\n");
+
+    OcclusionFill(
+        disp_checked,
+        width,
+        height
+    );
+
+
+    // Normalize to 0-255
+    for(int i=0;i<img_size;i++)
+        disp_checked[i] = (disp_checked[i] * 255) / max_disp;
+
+
+    WriteGrayImage("../data/depthmap.png", disp_checked, width, height);
+
+    printf("Depth map saved to depthmap.png\n");
+
+
+    free(gray_r);
+    free(disp_left);
+    free(disp_right);
+    free(disp_checked);
+
+
+    //--------------------------------
 
     // Freeing up memory
     free(rgba);
