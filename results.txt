@@ -1,0 +1,46 @@
+openmp = false
+=== Image Processing Pipeline ===
+=== ZNCC Depth Estimation (Sequential) ===
+Using MAX_DISP = 65
+Computing LEFT disparity map...
+Computing RIGHT disparity map...
+ZNCC computation time: 55847.563 ms
+Max disparity found in Left: 64
+Max disparity found in Right: 64
+Applying CrossCheck...
+Cross check time: 2.007 ms
+Applying Occlusion Filling...
+Occulusion time: 6.459 ms
+Depth map saved to depthmap.png
+
+----------------------------------------
+openmp = true
+=== Image Processing Pipeline ===
+=== ZNCC Depth Estimation (Sequential) ===
+Using MAX_DISP = 65
+Computing LEFT disparity map...
+Computing RIGHT disparity map...
+ZNCC computation time: 7849.949 ms
+Max disparity found in Left: 64
+Max disparity found in Right: 64
+Applying CrossCheck...
+Cross check time: 1.007 ms
+Applying Occlusion Filling...
+Occulusion time: 6.851 ms
+Depth map saved to depthmap.png
+
+------------------------------------
+enabling O3, adding vectorization using simd
+=== Image Processing Pipeline ===
+=== ZNCC Depth Estimation (Sequential) ===
+Using MAX_DISP = 65
+Computing LEFT disparity map...
+Computing RIGHT disparity map...
+ZNCC computation time: 2617.746 ms
+Max disparity found in Left: 64
+Max disparity found in Right: 64
+Applying CrossCheck...
+Cross check time: 0.299 ms
+Applying Occlusion Filling...
+Occulusion time: 4.633 ms
+Depth map saved to depthmap.png

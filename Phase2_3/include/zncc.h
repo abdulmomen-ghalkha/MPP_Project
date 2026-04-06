@@ -15,7 +15,8 @@ float CalcZNCC(
     int x,
     int y,
     int d,
-    int direction
+    int direction,
+    bool simd
 );
 
 void ComputeDisparity(
@@ -25,7 +26,9 @@ void ComputeDisparity(
     int height,
     int max_disp,
     unsigned char* disparity,
-    int direction
+    int direction,
+    bool openmp,
+    bool simd
 );
 
 void CrossCheck(
@@ -34,13 +37,24 @@ void CrossCheck(
     int width,
     int height,
     int threshold,
-    unsigned char* output
+    unsigned char* output,
+    bool openmp,
+    bool simd
 );
 
 void OcclusionFill(
     unsigned char* disparity,
     int width,
-    int height
+    int height,
+    bool openmp
 );
 
+int compare(const void* a, const void* b);
+
+void OcclusionFillMedian(
+    unsigned char* disparity,
+    int width,
+    int height,
+    bool openmp
+);
 #endif

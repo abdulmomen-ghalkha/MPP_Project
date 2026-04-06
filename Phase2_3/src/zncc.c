@@ -1,5 +1,7 @@
 #include "zncc.h"
 #include <math.h>
+#include <stdlib.h>
+
 float CalcZNCC(
     unsigned char* left,
     unsigned char* right,
@@ -8,13 +10,15 @@ float CalcZNCC(
     int x,
     int y,
     int d,
-    int direction) {
+    int direction,
+    bool simd) {
         float meanL = 0;
         float meanR = 0;
         int count = 0;
 
         for(int j=-HALF_WIN;j<=HALF_WIN;j++)
         {
+            #pragma omp simd reduction(+:meanL, meanR, count) if(simd)
             for(int i=-HALF_WIN;i<=HALF_WIN;i++)
             {
                 
@@ -48,12 +52,13 @@ float CalcZNCC(
 
         meanL /= count;
         meanR /= count;
-            float num = 0;
+        float num = 0;
         float denomL = 0;
         float denomR = 0;
 
         for(int j=-HALF_WIN;j<=HALF_WIN;j++)
         {
+            #pragma omp simd reduction(+:num, denomL, denomR) if(simd)
             for(int i=-HALF_WIN;i<=HALF_WIN;i++)
             {
 
@@ -98,8 +103,11 @@ void ComputeDisparity(
     int height,
     int max_disp,
     unsigned char* disparity,
-    int direction){
+    int direction,
+    bool openmp,
+    bool simd){
 
+    #pragma omp parallel for collapse(2) if(openmp)
     for(int y=0;y<height;y++)
     {
         for(int x=0;x<width;x++)
@@ -118,7 +126,7 @@ void ComputeDisparity(
                     if(x + d + HALF_WIN >= width) break;
                 }
 
-                float zncc = CalcZNCC(left,right,width,height,x,y,d, direction);
+                float zncc = CalcZNCC(left,right,width,height,x,y,d, direction, simd);
 
                 if(zncc > bestZNCC)
                 {
@@ -138,10 +146,14 @@ void CrossCheck(
     int width,
     int height,
     int threshold,
-    unsigned char* output)
-{
+    unsigned char* output,
+    bool openmp,
+    bool simd)
+{   
+    #pragma omp parallel for collapse(2) if(openmp)
     for(int y=0;y<height;y++)
     {
+        //#pragma omp simd if(simd)
         for(int x=0;x<width;x++)
         {
             int d = dispL[y*width+x];
@@ -166,42 +178,107 @@ void CrossCheck(
 void OcclusionFill(
     unsigned char* disparity,
     int width,
-    int height)
-{
-    for(int y=0;y<height;y++)
-    {
-        for(int x=0;x<width;x++)
-        {
-            if(disparity[y*width+x] == 0)
-            {
-                int left = x-1;
-                int right = x+1;
+    int height,
+    bool openmp) {
 
-                while(left >=0)
+        #pragma omp parallel for collapse(2) if(openmp)
+        for(int y=0;y<height;y++)
+        {
+            for(int x=0;x<width;x++)
+            {
+                if(disparity[y*width+x] == 0)
                 {
-                    if(disparity[y*width+left] != 0)
+                    int left = x-1;
+                    int right = x+1;
+
+                    while(left >=0)
                     {
-                        disparity[y*width+x] =
-                        disparity[y*width+left];
-                        break;
+                        if(disparity[y*width+left] != 0)
+                        {
+                            disparity[y*width+x] =
+                            disparity[y*width+left];
+                            break;
+                        }
+                        left--;
                     }
-                    left--;
+
+                    while(right < width && disparity[y*width+x]==0)
+                    {
+                        if(disparity[y*width+right] != 0)
+                        {
+                            disparity[y*width+x] =
+                            disparity[y*width+right];
+                            break;
+                        }
+                        right++;
+                    }
+                }
+            }
+        }
+}
+
+
+int compare(const void* a, const void* b)
+{
+    return (*(int*)a - *(int*)b);
+}
+
+void OcclusionFillMedian(
+    unsigned char* disparity,
+    int width,
+    int height,
+    bool openmp
+)
+{
+    
+    int window = 1; // 3x3 window
+    int max_neighbors = 9;
+    int values[9];
+
+    #pragma omp parallel for collapse(2) if(openmp)
+    for(int y = 0; y < height; y++)
+    {
+        for(int x = 0; x < width; x++)
+        {
+            if(disparity[y*width + x] == 0)
+            {
+                int count = 0;
+
+                for(int dy = -window; dy <= window; dy++)
+                {
+                    for(int dx = -window; dx <= window; dx++)
+                    {
+                        int nx = x + dx;
+                        int ny = y + dy;
+
+                        if(nx >= 0 && nx < width &&
+                           ny >= 0 && ny < height)
+                        {
+                            unsigned char d =
+                                disparity[ny*width + nx];
+
+                            if(d != 0)
+                            {
+                                values[count++] = d;
+                            }
+                        }
+                    }
                 }
 
-                while(right < width && disparity[y*width+x]==0)
+                if(count > 0)
                 {
-                    if(disparity[y*width+right] != 0)
-                    {
-                        disparity[y*width+x] =
-                        disparity[y*width+right];
-                        break;
-                    }
-                    right++;
+                    qsort(values, count,
+                          sizeof(int), compare);
+
+                    disparity[y*width + x] =
+                        values[count/2]; // median
                 }
             }
         }
     }
 }
+
+
 
 void Normalize(
     unsigned char* disp,

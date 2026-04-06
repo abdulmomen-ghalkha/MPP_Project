@@ -3,16 +3,18 @@
     "tasks": [
         {
             "type": "cppbuild",
-            "label": "Build Phase2",
+            "label": "Build Phase2_3",
             "command": "C:\\msys64\\ucrt64\\bin\\gcc.exe",
             "args": [
                 "-fdiagnostics-color=always",
                 "-g",
-                "${workspaceFolder}/Phase2/src/*.c",
+                //"-fopenmp",
+                //"-O3",
+                "${workspaceFolder}/Phase2_3/src/*.c",
                 "-o",
-                "${workspaceFolder}/Phase2/build/phase2.exe",
+                "${workspaceFolder}/Phase2_3/build/phase2_3.exe",
                 "-I",
-                "${workspaceFolder}/Phase2/include",
+                "${workspaceFolder}/Phase2_3/include",
                 "-I",
                 "${OPENCL_INC}",
                 "-L",
@@ -20,7 +22,7 @@
                 "-lOpenCL"
             ],
             "options": {
-                "cwd": "${workspaceFolder}/Phase2"
+                "cwd": "${workspaceFolder}/Phase2_3"
             },
             "problemMatcher": [
                 "$gcc"
@@ -29,12 +31,12 @@
             "detail": "compiler: C:\\msys64\\ucrt64\\bin\\gcc.exe"
         },
 		{ 
-			"label": "Clean Phase2", 
+			"label": "Clean Phase2_3", 
 			"type": "shell", 
 			"command": "cmd", 
 			"args": [ 
 				"/c", 
-				"del /Q \"${workspaceFolder}\\Phase2\\build\\*.exe\" & del /Q \"${workspaceFolder}\\Phase2\\src\\*.o\"" 
+				"del /Q \"${workspaceFolder}\\Phase2_3\\build\\*.exe\" & del /Q \"${workspaceFolder}\\Phase2_3\\src\\*.o\"" 
 				], 
 				"group": "build" 
 			}

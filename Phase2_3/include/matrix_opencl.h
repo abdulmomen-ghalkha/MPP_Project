@@ -13,5 +13,9 @@ void toGray_image_opencl(unsigned char* A, unsigned char* out, int w, int h);
 
 
 void filter_image_opencl(unsigned char* A, unsigned char* out, int w, int h);
+
+void compute_disparity_opencl(unsigned char* L, unsigned char* R, unsigned char* out, int w, int h, int half_wind,
+    int max_disp, int direction);
+
 #endif
 
