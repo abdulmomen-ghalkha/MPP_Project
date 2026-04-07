@@ -27,4 +27,29 @@ void WriteImageRGBA(const char* filename,
 
 unsigned char* ApplyFilter(const unsigned char* gray,
                            unsigned w, unsigned h);
+
+
+// ----------------------------------------------
+// ----------------- debugging ------------------
+typedef unsigned char uchar;
+
+float CalcZNCC_Pixel(
+    const uchar* left,
+    const uchar* right,
+    int width,
+    int height,
+    int x,
+    int y,
+    int d,
+    int direction,
+    int HALF_WIN); 
+void Host_ComputeDisparity(
+    const uchar* left,
+    const uchar* right,
+    uchar* disparity,
+    int width,
+    int height,
+    int HALF_WIN,
+    int max_disp,
+    int direction);       
 #endif

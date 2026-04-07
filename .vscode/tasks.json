@@ -8,8 +8,8 @@
             "args": [
                 "-fdiagnostics-color=always",
                 "-g",
-                //"-fopenmp",
-                //"-O3",
+                "-fopenmp",
+                "-O3",
                 "${workspaceFolder}/Phase2_3/src/*.c",
                 "-o",
                 "${workspaceFolder}/Phase2_3/build/phase2_3.exe",

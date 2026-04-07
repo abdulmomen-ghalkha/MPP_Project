@@ -424,7 +424,5 @@ void compute_disparity_opencl(unsigned char* L, unsigned char* R, unsigned char*
     clReleaseCommandQueue(env.queue);
     clReleaseContext(env.context);
     
-    // debugging
-    for(int i=0;i<100;i++)
-        printf("%d ", out[i]);
+
 }

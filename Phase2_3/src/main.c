@@ -1,5 +1,6 @@
 #include <stdio.h>
 #include <stdlib.h>
+#include <omp.h>
 #include "matrix_host.h"
 #include "matrix_opencl.h"
 #include "profiling.h"
@@ -7,7 +8,6 @@
 #include "utils.h"
 // ---------------------
 #include "zncc.h"
-#include <omp.h>
 
 
 int main() {
@@ -25,6 +25,7 @@ int main() {
     int scale = 4;
     int window_size = 3;
     int half_window = window_size / 2;
+    printf("window sizes =  %d,   %d\n", window_size, half_window);
     // optimization flags
     bool openmp = true;
     bool simd = true;
@@ -96,11 +97,11 @@ int main() {
     );
 
 
-        // debugging
-    for(int i=0;i<100;i++)
+    // debugging left disparities
+    for(int i=0;i<500;i++)
         printf("%d ", disp_left[i]);
 
-
+    printf("\n");
     printf("Computing RIGHT disparity map...\n");
 
     ComputeDisparity(
@@ -114,7 +115,12 @@ int main() {
         openmp,
         simd
     );
+    
+    // debugging right disparities
+    for(int i=0;i<500;i++)
+        printf("%d ", disp_right[i]);
 
+    printf("\n");
     t1 = get_time_ms();
     printf("ZNCC computation time: %.3f ms\n", t1 - t0);
 
@@ -133,7 +139,7 @@ int main() {
     maxv = 0;
 
     for(int i=0;i<new_w * new_h;i++)
-        if(disp_left[i] > maxv)
+        if(disp_right[i] > maxv)
             maxv = disp_right[i];
 
     printf("Max disparity found in Right: %d\n", maxv);
@@ -191,7 +197,25 @@ int main() {
 
     compute_disparity_opencl(gray_l, gray_r, out_disparity_left, new_w, new_h, half_window, max_disp, 0);
 
+    WriteGrayImage("../data/gray_l.png", gray_l, new_w, new_h);
+    WriteGrayImage("../data/gray_r.png", gray_r, new_w, new_h);
+    // debugging
+    for(int i=0;i<500;i++)
+        printf("%d ", out_disparity_left[i]);
+
+    printf("\n");
+
+
     WriteGrayImage("../data/im0_disp_left_raw_ocl.png", out_disparity_left, new_w, new_h);
+    unsigned char* out_disparity_left_host = malloc(new_w * new_h * 1);
+    Host_ComputeDisparity(gray_l, gray_r, out_disparity_left_host, new_w, new_h, half_window, max_disp, 0);
+
+    WriteGrayImage("../data/im0_disp_left_raw_host.png", out_disparity_left_host, new_w, new_h);
+    // debugging
+    for(int i=0;i<500;i++)
+        printf("%d ", out_disparity_left_host[i]);
+
+
     
     free(rgba);
     free(gray_r);

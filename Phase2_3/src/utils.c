@@ -1,6 +1,7 @@
 #include "lodepng.h"
 #include <stdio.h>
 #include <stdlib.h>
+#include <math.h>
 void ReadImage(const char* filename,
                unsigned char** out_image,
                unsigned* out_w,
@@ -113,3 +114,119 @@ unsigned char* ApplyFilter(const unsigned char* gray,
     return out;
 }
 
+
+// ----------------------------------------------
+// ----------------- debugging ------------------
+typedef unsigned char uchar;
+
+float CalcZNCC_Pixel(
+    const uchar* left,
+    const uchar* right,
+    int width,
+    int height,
+    int x,
+    int y,
+    int d,
+    int direction,
+    int HALF_WIN) 
+{
+    float meanL = 0.0f;
+    float meanR = 0.0f;
+    int count = 0;
+
+    // ---- Phase 1: Mean computation ----
+    for (int j = -HALF_WIN; j <= HALF_WIN; j++) {
+        for (int i = -HALF_WIN; i <= HALF_WIN; i++) {
+            int xl, yl, xr, yr;
+
+            if (direction == 0) { // Left-to-Right search
+                xl = x + i; yl = y + j;
+                xr = x + i - d; yr = y + j;
+            } else { // Right-to-Left search
+                xl = x + i + d; yl = y + j;
+                xr = x + i; yr = y + j;
+            }
+
+            if (xl < 0 || xl >= width || yl < 0 || yl >= height) continue;
+            if (xr < 0 || xr >= width || yr < 0 || yr >= height) continue;
+
+            meanL += (float)left[yl * width + xl];
+            meanR += (float)right[yr * width + xr];
+            count++;
+        }
+    }
+
+    if (count == 0) return -1.0f;
+
+    meanL /= count;
+    meanR /= count;
+
+    float num = 0.0f;
+    float denomL = 0.0f;
+    float denomR = 0.0f;
+
+    // ---- Phase 2: ZNCC Numerator/Denominator ----
+    for (int j = -HALF_WIN; j <= HALF_WIN; j++) {
+        for (int i = -HALF_WIN; i <= HALF_WIN; i++) {
+            int xl, yl, xr, yr;
+
+            if (direction == 0) {
+                xl = x + i; yl = y + j;
+                xr = x + i - d; yr = y + j;
+            } else {
+                xl = x + i + d; yl = y + j;
+                xr = x + i; yr = y + j;
+            }
+
+            if (xl < 0 || xl >= width || yl < 0 || yl >= height) continue;
+            if (xr < 0 || xr >= width || yr < 0 || yr >= height) continue;
+
+            float L = (float)left[yl * width + xl] - meanL;
+            float R = (float)right[yr * width + xr] - meanR;
+
+            num += L * R;
+            denomL += L * L;
+            denomR += R * R;
+        }
+    }
+
+    float denom = sqrtf(denomL * denomR);
+    return (denom > 1e-5f) ? (num / denom) : -1.0f;
+}
+
+void Host_ComputeDisparity(
+    const uchar* left,
+    const uchar* right,
+    uchar* disparity,
+    int width,
+    int height,
+    int HALF_WIN,
+    int max_disp,
+    int direction) 
+{
+    for (int y = 0; y < height; y++) {
+        for (int x = 0; x < width; x++) {
+            
+            float bestZNCC = -9999.0f;
+            int bestDisp = 0;
+
+            for (int d = 0; d < max_disp; d++) {
+                // Directional Boundary check
+                if (direction == 0) {
+                    if (x - d - HALF_WIN < 0 || x + HALF_WIN >= width) break;
+                } else {
+                    if (x + d + HALF_WIN >= width || x - HALF_WIN < 0) break;
+                }
+
+                float zncc = CalcZNCC_Pixel(left, right, width, height, x, y, d, direction, HALF_WIN);
+
+                if (zncc > bestZNCC) {
+                    bestZNCC = zncc;
+                    bestDisp = d;
+                }
+            }
+            // Store result
+            disparity[y * width + x] = (uchar)bestDisp;
+        }
+    }
+}
