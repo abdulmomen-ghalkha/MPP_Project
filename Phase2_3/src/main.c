@@ -98,8 +98,8 @@ int main() {
 
 
     // debugging left disparities
-    for(int i=0;i<500;i++)
-        printf("%d ", disp_left[i]);
+    //for(int i=0;i<100;i++)
+    //    printf("%d ", disp_left[i]);
 
     printf("\n");
     printf("Computing RIGHT disparity map...\n");
@@ -117,8 +117,8 @@ int main() {
     );
     
     // debugging right disparities
-    for(int i=0;i<500;i++)
-        printf("%d ", disp_right[i]);
+    //for(int i=0;i<100;i++)
+    //    printf("%d ", disp_right[i]);
 
     printf("\n");
     t1 = get_time_ms();
@@ -186,24 +186,31 @@ int main() {
         disp_checked[i] = (disp_checked[i] * 255) / max_disp;
 
 
+    
     WriteGrayImage("../data/depthmap.png", disp_checked, new_w, new_h);
 
     printf("Depth map saved to depthmap.png\n");
 
+    // ---------------------------------------------------------
+    printf("=================================\n");
+    printf("OpenCL Imlementation\n");
+
     // OpenCL implementation
     unsigned char* out_disparity_left = malloc(new_w * new_h * 1);
-
+    unsigned char* out_disparity_right = malloc(new_w * new_h * 1);
     printf("Finding left disparity: \n");
+    half_window = 3;
 
     compute_disparity_opencl(gray_l, gray_r, out_disparity_left, new_w, new_h, half_window, max_disp, 0);
+    compute_disparity_opencl(gray_l, gray_r, out_disparity_right, new_w, new_h, half_window, max_disp, 1);
 
     WriteGrayImage("../data/gray_l.png", gray_l, new_w, new_h);
     WriteGrayImage("../data/gray_r.png", gray_r, new_w, new_h);
     // debugging
-    for(int i=0;i<500;i++)
-        printf("%d ", out_disparity_left[i]);
+    //for(int i=0;i<100;i++)
+    //    printf("%d ", disp_left[i]);
 
-    printf("\n");
+    //printf("\n");
 
 
     WriteGrayImage("../data/im0_disp_left_raw_ocl.png", out_disparity_left, new_w, new_h);
@@ -212,11 +219,26 @@ int main() {
 
     WriteGrayImage("../data/im0_disp_left_raw_host.png", out_disparity_left_host, new_w, new_h);
     // debugging
-    for(int i=0;i<500;i++)
-        printf("%d ", out_disparity_left_host[i]);
+    //for(int i=0;i<100;i++)
+    //    printf("%d ", out_disparity_left_host[i]);
 
+    unsigned char* out_disp_checked = malloc(new_w * new_h * 1);
 
-    
+    cross_check_opencl(out_disparity_left, out_disparity_right, out_disp_checked, new_w, new_h, 5);
+
+    WriteGrayImage("../data/disp_check_ocl.png", out_disp_checked, new_w, new_h);
+
+    unsigned char* out_disp_filterd = malloc(new_w * new_h * 1);
+
+    occlusion_fill_median_opencl(out_disp_checked, out_disp_filterd, new_w, new_h);
+
+    WriteGrayImage("../data/out_disp_filterd_ocl.png", out_disp_filterd, new_w, new_h);
+
+    for(int i=0;i<img_size;i++)
+        out_disp_filterd[i] = (out_disp_filterd[i] * 255) / max_disp;
+
+    WriteGrayImage("../data/depthmap_ocl.png", out_disp_filterd, new_w, new_h);
+
     free(rgba);
     free(gray_r);
     free(gray_l);
@@ -224,6 +246,9 @@ int main() {
     free(disp_right);
     free(disp_checked);
     free(out_disparity_left);
+    free(out_disparity_right);
+    free(out_disp_checked);
+    free(out_disp_filterd);
 
     return 0;
 }

@@ -17,17 +17,10 @@ __kernel void compute_disparity(
         return;
     }
 
-    float bestZNCC = -9999.0f;
+    float bestZNCC = -1.10f;
     int bestDisp = 0;
 
     for (int d = 0; d < max_disp; d++) {
-
-        // Disparity boundary check
-        if (direction == 0) { // LEFT
-            if (x - d - HALF_WIN < 0) break;
-        } else { // RIGHT
-            if (x + d + HALF_WIN >= width) break;
-        }
 
         float meanL = 0.0f;
         float meanR = 0.0f;
@@ -60,59 +53,60 @@ __kernel void compute_disparity(
             }
         }
 
-        if (count == 0) continue;
+        if (count > 0) {
 
-        meanL /= (float)count;
-        meanR /= (float)count;
-        
-        float num = 0.0f;
-        float denomL = 0.0f;
-        float denomR = 0.0f;
+            meanL /= (float)count;
+            meanR /= (float)count;
+            
+            float num = 0.0f;
+            float denomL = 0.0f;
+            float denomR = 0.0f;
 
-        // ---- Phase 2: Compute ZNCC Numerator and Denominator ----
-        for (int j = -HALF_WIN; j <= HALF_WIN; j++) {
-            for (int i = -HALF_WIN; i <= HALF_WIN; i++) {
+            // ---- Phase 2: Compute ZNCC Numerator and Denominator ----
+            for (int j = -HALF_WIN; j <= HALF_WIN; j++) {
+                for (int i = -HALF_WIN; i <= HALF_WIN; i++) {
 
-                int xl, yl, xr, yr;
+                    int xl, yl, xr, yr;
 
-                if (direction == 0) {
-                    xl = x + i;
-                    yl = y + j;
-                    xr = x + i - d;
-                    yr = y + j;
-                } else {
-                    xl = x + i + d;
-                    yl = y + j;
-                    xr = x + i;
-                    yr = y + j;
+                    if (direction == 0) {
+                        xl = x + i;
+                        yl = y + j;
+                        xr = x + i - d;
+                        yr = y + j;
+                    } else {
+                        xl = x + i + d;
+                        yl = y + j;
+                        xr = x + i;
+                        yr = y + j;
+                    }
+                    
+                    if (xl < 0 || xl >= width || yl < 0 || yl >= height) continue;
+                    if (xr < 0 || xr >= width || yr < 0 || yr >= height) continue;
+
+                    float L = (float)left[yl * width + xl] - meanL;
+                    float R = (float)right[yr * width + xr] - meanR;
+
+                    num += L * R;
+                    denomL += L * L;
+                    denomR += R * R;
                 }
-                
-                if (xl < 0 || xl >= width || yl < 0 || yl >= height) continue;
-                if (xr < 0 || xr >= width || yr < 0 || yr >= height) continue;
-
-                float L = (float)left[yl * width + xl] - meanL;
-                float R = (float)right[yr * width + xr] - meanR;
-
-                num += L * R;
-                denomL += L * L;
-                denomR += R * R;
             }
-        }
 
-        float denom = sqrt(denomL * denomR);
-        float zncc = -1.0f;
-        
-        if (denom >= 1e-5f) {
-            zncc = num / denom;
-        }
+            float denom = sqrt(denomL * denomR);
+            float zncc = -1.0f;
+            
+            if (denom >= 0) {
+                zncc = num / denom;
+            }
 
-        // ---- Track Best Match ----
-        if (zncc > bestZNCC) {
-            bestZNCC = zncc;
-            bestDisp = d;
+            // ---- Track Best Match ----
+            if (zncc > bestZNCC) {
+                bestZNCC = zncc;
+                bestDisp = d;
+            }
         }
     }
 
     // Write the resulting best disparity to global memory
-    disparity[y * width + x] = (uchar)bestDisp;
+    disparity[y * width + x] = (unsigned char)bestDisp;
 }

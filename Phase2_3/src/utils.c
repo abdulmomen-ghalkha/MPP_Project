@@ -156,7 +156,8 @@ float CalcZNCC_Pixel(
         }
     }
 
-    if (count == 0) return -1.0f;
+    if (count == 0) return -2.0f;
+
 
     meanL /= count;
     meanR /= count;
@@ -191,7 +192,7 @@ float CalcZNCC_Pixel(
     }
 
     float denom = sqrtf(denomL * denomR);
-    return (denom > 1e-5f) ? (num / denom) : -1.0f;
+    return (denom > 1e-5f) ? (num / denom) : -2.0f;
 }
 
 void Host_ComputeDisparity(
@@ -211,14 +212,17 @@ void Host_ComputeDisparity(
             int bestDisp = 0;
 
             for (int d = 0; d < max_disp; d++) {
-                // Directional Boundary check
+
                 if (direction == 0) {
-                    if (x - d - HALF_WIN < 0 || x + HALF_WIN >= width) break;
+                    if (x - d - HALF_WIN < 0 || x + HALF_WIN >= width) continue;
                 } else {
-                    if (x + d + HALF_WIN >= width || x - HALF_WIN < 0) break;
+                    if (x + d + HALF_WIN >= width || x - HALF_WIN < 0) continue;
                 }
 
-                float zncc = CalcZNCC_Pixel(left, right, width, height, x, y, d, direction, HALF_WIN);
+                float zncc = CalcZNCC_Pixel(
+                    left, right, width, height,
+                    x, y, d, direction, HALF_WIN
+                );
 
                 if (zncc > bestZNCC) {
                     bestZNCC = zncc;

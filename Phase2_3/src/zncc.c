@@ -235,7 +235,6 @@ void OcclusionFillMedian(
     int max_neighbors = 9;
     int values[9];
 
-    #pragma omp parallel for collapse(2) if(openmp)
     for(int y = 0; y < height; y++)
     {
         for(int x = 0; x < width; x++)
@@ -243,7 +242,7 @@ void OcclusionFillMedian(
             if(disparity[y*width + x] == 0)
             {
                 int count = 0;
-
+                #pragma omp parallel for collapse(2) if(openmp)
                 for(int dy = -window; dy <= window; dy++)
                 {
                     for(int dx = -window; dx <= window; dx++)
