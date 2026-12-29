@@ -23,9 +23,8 @@ int main() {
     unsigned new_h;
    
     int scale = 4;
-    int window_size = 3;
-    int half_window = window_size / 2;
-    printf("window sizes =  %d,   %d\n", window_size, half_window);
+    int half_window = HALF_WIN; // the C and OpenCL versions share the window in zncc.h
+    printf("Window size = %d x %d\n", WIN_SIZE, WIN_SIZE);
     // optimization flags
     bool openmp = true;
     bool simd = true;
@@ -199,7 +198,6 @@ int main() {
     unsigned char* out_disparity_left = malloc(new_w * new_h * 1);
     unsigned char* out_disparity_right = malloc(new_w * new_h * 1);
     printf("Finding left disparity: \n");
-    half_window = 3;
 
     compute_disparity_opencl(gray_l, gray_r, out_disparity_left, new_w, new_h, half_window, max_disp, 0);
     compute_disparity_opencl(gray_l, gray_r, out_disparity_right, new_w, new_h, half_window, max_disp, 1);

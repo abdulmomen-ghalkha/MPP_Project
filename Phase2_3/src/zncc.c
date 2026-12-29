@@ -1,6 +1,7 @@
 #include "zncc.h"
 #include <math.h>
 #include <stdlib.h>
+#include <string.h>
 
 float CalcZNCC(
     unsigned char* left,
@@ -230,53 +231,49 @@ void OcclusionFillMedian(
     bool openmp
 )
 {
-    
     int window = 1; // 3x3 window
-    int max_neighbors = 9;
-    int values[9];
 
+    // Read from a copy, so the result does not depend on the order in which
+    // pixels are filled. This is also what the OpenCL kernel does.
+    size_t size = (size_t)width * height;
+    unsigned char* input = malloc(size);
+    if(input == NULL) return;
+    memcpy(input, disparity, size);
+
+    #pragma omp parallel for if(openmp)
     for(int y = 0; y < height; y++)
     {
         for(int x = 0; x < width; x++)
         {
-            if(disparity[y*width + x] == 0)
+            if(input[y*width + x] != 0) continue;
+
+            int values[9]; // private to each pixel
+            int count = 0;
+
+            for(int dy = -window; dy <= window; dy++)
             {
-                int count = 0;
-                #pragma omp parallel for collapse(2) if(openmp)
-                for(int dy = -window; dy <= window; dy++)
+                for(int dx = -window; dx <= window; dx++)
                 {
-                    for(int dx = -window; dx <= window; dx++)
-                    {
-                        int nx = x + dx;
-                        int ny = y + dy;
+                    int nx = x + dx;
+                    int ny = y + dy;
 
-                        if(nx >= 0 && nx < width &&
-                           ny >= 0 && ny < height)
-                        {
-                            unsigned char d =
-                                disparity[ny*width + nx];
+                    if(nx < 0 || nx >= width || ny < 0 || ny >= height) continue;
 
-                            if(d != 0)
-                            {
-                                values[count++] = d;
-                            }
-                        }
-                    }
+                    unsigned char d = input[ny*width + nx];
+                    if(d != 0) values[count++] = d;
                 }
+            }
 
-                if(count > 0)
-                {
-                    qsort(values, count,
-                          sizeof(int), compare);
-
-                    disparity[y*width + x] =
-                        values[count/2]; // median
-                }
+            if(count > 0)
+            {
+                qsort(values, count, sizeof(int), compare);
+                disparity[y*width + x] = values[count/2]; // median
             }
         }
     }
-}
 
+    free(input);
+}
 
 
 void Normalize(
